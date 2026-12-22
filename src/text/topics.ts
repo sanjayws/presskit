@@ -81,7 +81,7 @@ Do not present undated or older product evidence as newly verified. Add years, "
 or time-sensitive claims only when the supplied evidence supports them.`;
 }
 
-/** Call Claude Opus 5.5 and normalize to up to 3 distinct, clean topic objects. */
+/** Call Claude and normalize to up to 3 distinct, clean topic objects. */
 export async function proposeTopics(
   env: Env,
   idea: string,

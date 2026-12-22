@@ -4,6 +4,8 @@ import { RetryableError, isRetryableStatus } from "../errors";
 import { logEvent } from "../log";
 import { readJsonBounded, recordOf } from "../providers/http";
 
+export const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-6";
+
 export interface GenerateOptions {
   webSearch?: boolean;
   responseSchema?: unknown;
@@ -65,7 +67,7 @@ function validSchema(value: unknown, raw: unknown): boolean {
 export async function generate(env: Env, prompt: string, opts: GenerateOptions = {}): Promise<{ text: string; sources: { url: string; title: string }[] }> {
   if (!env.ANTHROPIC_API_KEY) throw new Error("Anthropic generation is not configured. Add ANTHROPIC_API_KEY to the Worker secrets.");
   if (opts.webSearch && opts.responseSchema) throw new Error("Search citations and structured output require separate calls");
-  const model = env.ANTHROPIC_MODEL || "claude-opus-5-5";
+  const model = env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL;
   const effort = env.ANTHROPIC_EFFORT || "low";
   const output: Record<string, unknown> = { effort };
   if (opts.responseSchema) output.format = { type: "json_schema", schema: strictSchema(opts.responseSchema) };
@@ -113,6 +115,7 @@ export async function generate(env: Env, prompt: string, opts: GenerateOptions =
     if (json.type !== "message" || json.role !== "assistant" || !Array.isArray(json.content)) throw new RetryableError("Anthropic returned an invalid message");
     if (json.stop_reason === "refusal") throw new Error("Anthropic could not process this brief. Revise it and try again.");
     if (json.stop_reason === "max_tokens" || json.stop_reason === "model_context_window_exceeded") throw new RetryableError("Anthropic output was incomplete; retrying the unfinished step");
+    if (json.stop_reason === "schema_enforcement_failed") throw new RetryableError("Anthropic could not complete the requested output format; retrying the unfinished step");
     const blocks = json.content.map(recordOf);
     for (const block of blocks) {
       if (block.type === "web_search_tool_result") {

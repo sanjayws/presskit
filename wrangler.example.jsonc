@@ -58,7 +58,7 @@
   ],
   "vars": {
     "ALLOWED_EMAIL_DOMAIN": "example.com",
-    "ANTHROPIC_MODEL": "claude-opus-5-5",
+    "ANTHROPIC_MODEL": "claude-sonnet-5-6",
     "ANTHROPIC_EFFORT": "low",
     "OPENAI_DOCUMENT_MODEL": "gpt-6-luna",
     // Use gpt-image-2.6-flare instead for faster iteration.

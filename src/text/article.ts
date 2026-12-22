@@ -3,7 +3,7 @@ import { acceptedGapsGuidance, type AcceptedGap } from "../editorial/accepted-ga
 /**
  * Agentic article generation. Instead of one giant call, the writer works like
  * a human: it PLANS first (title, metadata, and a section-by-section outline),
- * then WRITES each section in a loop, one Claude Opus 5.5 call at a time, with every
+ * then WRITES each section in a loop, one Claude call at a time, with every
  * section aware of the outline and the sections already written so the piece
  * reads as one coherent article. Finally the blocks are assembled into
  * body_html. HTML-direct throughout; no Markdown, no inline SVG.

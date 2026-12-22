@@ -6,6 +6,7 @@ import { sha256Hex } from "../grounding/ingest";
 import { optionInstruction, IMAGE_STYLES, channelProfile, isOutputFormat } from "../style/engine";
 import { recordOf } from "../providers/http";
 import { generateImage } from "../openai/image";
+import { DEFAULT_ANTHROPIC_MODEL } from "../anthropic/client";
 import { logEvent } from "../log";
 import { featuredImagePrompt, planFeaturedImage, validateComposition, IMAGE_PROMPT_VERSION, COMPATIBLE_IMAGE_BRIEF_VERSIONS, IMAGE_SOURCE_LIMIT } from "./brief";
 
@@ -26,7 +27,7 @@ export async function renderFeaturedVisual(env: Env, article: Article, campaign:
     outputFormat: isOutputFormat(article.output_format) ? article.output_format : "html" as const,
   };
   const model = env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-sunburst";
-  const planner = { provider: "anthropic", model: env.ANTHROPIC_MODEL || "claude-opus-5-5", effort: env.ANTHROPIC_EFFORT || "low" };
+  const planner = { provider: "anthropic", model: env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL, effort: env.ANTHROPIC_EFFORT || "low" };
   const inputHash = await sha256Hex(JSON.stringify({ input, planner }));
   let planned: Awaited<ReturnType<typeof planFeaturedImage>> | undefined;
   // A fresh job still reuses its OWN validated brief on transient delivery retries.

@@ -13,7 +13,7 @@ export default defineConfig({
         TEST_MIGRATIONS: migrations,
         DEV_AUTH_EMAIL: "dev@example.com",
         ALLOWED_EMAIL_DOMAIN: "example.com",
-        ANTHROPIC_MODEL: "claude-opus-5-5",
+        ANTHROPIC_MODEL: "claude-sonnet-5-6",
         ANTHROPIC_EFFORT: "low",
         OPENAI_DOCUMENT_MODEL: "gpt-6-luna",
         OPENAI_IMAGE_MODEL: "gpt-image-2.6-sunburst",

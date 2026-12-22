@@ -110,6 +110,7 @@ describe("image stage cost control and graceful failure", () => {
     const cached = await env.ASSETS.get(`articles/${item.articleId}/image-brief.json`);
     expect(cached).not.toBeNull();
     const previous = await cached!.json<Record<string, unknown>>();
+    expect(previous.planner).toEqual({ provider: "anthropic", model: "claude-sonnet-5-6", effort: "low" });
     expect(JSON.stringify(previous)).toContain("sourceQuote");
     previous.version = "2026-10-15.2";
     await env.ASSETS.put(`articles/${item.articleId}/image-brief.json`, JSON.stringify(previous));
@@ -156,10 +157,10 @@ describe("OpenAI image integration", () => {
   it("decodes base64 into exact bytes", () => {
     expect(Array.from(base64ToBytes("UE5H"))).toEqual([80, 78, 71]);
   });
-  it("plans from the full article using Claude Opus 5.5 before rendering", async () => {
+  it("plans from the full article using Claude Sonnet 5.6 before rendering", async () => {
     fetchMock.get("https://api.anthropic.com").intercept({
       path: "/v1/messages", method: "POST",
-      body: (body) => String(body).includes("network assessment") && String(body).includes("sourceQuote")
+      body: (body) => JSON.parse(String(body)).model === "claude-sonnet-5-6" && String(body).includes("network assessment") && String(body).includes("sourceQuote")
         && String(body).includes("Premium photographic") && String(body).includes("Previous paper room"),
     }).reply(200, { type: "message", role: "assistant", stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(composition) }] });
     const result = await planFeaturedImage(env, { title: "Cloud PBX", sourceText, styleDirection: "Premium photographic", previousConcept: "Previous paper room" });

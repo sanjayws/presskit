@@ -124,7 +124,15 @@ Set `READY_EMAIL_ENABLED` to `"true"`, add `POSTMARK_TOKEN` and `POSTMARK_FROM` 
 
 ## Models and limits
 
-The supplied configuration retains these model choices: Anthropic `claude-opus-5-5` with low effort for planning/writing/review/image suggestions; OpenAI `gpt-6-luna` for readiness and document extraction; OpenAI `gpt-image-2.6-sunburst` for images. **Availability depends on your provider account.** These are configuration choices, not a promise that every account can access them. Changing model IDs alone may not make other models compatible with the response schemas, tools or reasoning settings. Readiness currently uses a fixed Luna ID; its Decisions endpoint falls back to structured Responses when the endpoint is unsupported.
+The supplied configuration uses Anthropic `claude-sonnet-5-6` with adaptive thinking and low effort for Auto decide, planning, writing, research, review and image suggestions; OpenAI `gpt-6-luna` for readiness and document extraction; OpenAI `gpt-image-2.6-sunburst` for images. **Availability depends on your provider account.** These are configuration choices, not a promise that every account can access them. Changing model IDs alone may not make other models compatible with the response schemas, tools or reasoning settings. Readiness currently uses a fixed Luna ID; its Decisions endpoint falls back to structured Responses when the endpoint is unsupported.
+
+To upgrade an existing installation, set `vars.ANTHROPIC_MODEL` to `"claude-sonnet-5-6"` and `vars.ANTHROPIC_EFFORT` to `"low"` in your private `wrangler.jsonc`, then explicitly override retained dashboard variables when deploying:
+
+```bash
+npx wrangler deploy --keep-vars --var ANTHROPIC_MODEL:claude-sonnet-5-6 --var ANTHROPIC_EFFORT:low
+```
+
+The existing `ANTHROPIC_API_KEY` is reused; no new secret, dependency or database migration is required. The client follows Anthropic’s [Sonnet 5.6 migration requirements](https://platform.claude.com/docs/en/models/sonnet-5-6/migration-guide): adaptive thinking, no sampling parameters or forced tools, preserved search continuations, and bounded retries for incomplete or schema-failed responses. Saved drafts and images stay available without regeneration.
 
 Images default to `gpt-image-2.6-sunburst` for detailed compositions and presentation edits. Set `vars.OPENAI_IMAGE_MODEL` to `gpt-image-2.6-flare` for faster iteration; the setting applies to hero images, generated inline scenes and opted-in image edits. Both use the existing `OPENAI_API_KEY` and Image API endpoints. Medium quality, PNG output for still visuals, destination dimensions, padding and retry limits stay configured as before; complexity is omitted to use the provider default. Saved images remain available without regeneration. When upgrading an existing deployment, update the variable explicitly even when using `--keep-vars`:
 

@@ -145,20 +145,35 @@ describe("article generation provider paths (H-01)", () => {
   });
 });
 
-describe("Claude Opus 5.5 Messages API", () => {
+describe("Claude Sonnet 5.6 Messages API", () => {
   afterEach(() => fetchMock.assertNoPendingInterceptors());
 
   it("uses the Anthropic key with low thinking and excludes reasoning from output", async () => {
     fetchMock.get(ANTHROPIC).intercept({ path: GEN_PATH, method: "POST",
       headers: { "x-api-key": "test-anthropic-key", "anthropic-version": "2023-06-01" }, body: (body) => {
         const value = JSON.parse(String(body));
-        return value.model === "claude-opus-5-5" && value.output_config.effort === "low" && value.thinking.type === "adaptive"
-          && value.max_tokens === 3000 && !("store" in value) && !("temperature" in value) && !("top_p" in value);
+        return value.model === "claude-sonnet-5-6" && value.output_config.effort === "low" && value.thinking.type === "adaptive"
+          && value.max_tokens === 3000 && !("store" in value) && !("temperature" in value) && !("top_p" in value) && !("top_k" in value) && !("tool_choice" in value);
       } }).reply(200, { type: "message", role: "assistant", stop_reason: "end_turn", content: [
         { type: "thinking", thinking: "private reasoning", signature: "opaque" },
         ...anthropicReply("Final output").content,
       ] });
     expect((await generate(env, "x", { maxOutputTokens: 3000 })).text).toBe("Final output");
+  });
+
+  it("defaults to Sonnet 5.6 when the model setting is empty", async () => {
+    fetchMock.get(ANTHROPIC).intercept({ path: GEN_PATH, method: "POST", body: (body) =>
+      JSON.parse(String(body)).model === "claude-sonnet-5-6",
+    }).reply(200, anthropicReply("Final output"));
+    expect((await generate({ ...env, ANTHROPIC_MODEL: "" }, "x")).text).toBe("Final output");
+  });
+
+  it("preserves explicit model and effort overrides", async () => {
+    fetchMock.get(ANTHROPIC).intercept({ path: GEN_PATH, method: "POST", body: (body) => {
+      const value = JSON.parse(String(body));
+      return value.model === "claude-opus-5-5" && value.output_config.effort === "medium";
+    } }).reply(200, anthropicReply("Configured output"));
+    expect((await generate({ ...env, ANTHROPIC_MODEL: "claude-opus-5-5", ANTHROPIC_EFFORT: "medium" }, "x")).text).toBe("Configured output");
   });
 
   it("closes nested schemas for strict structured output", async () => {
@@ -185,6 +200,16 @@ describe("Claude Opus 5.5 Messages API", () => {
       ...anthropicReply("partial"), stop_reason: "max_tokens",
     });
     await expect(generate(env, "x")).rejects.toBeInstanceOf(RetryableError);
+  });
+
+  it("retries a schema enforcement failure before accepting even parseable output", async () => {
+    fetchMock.get(ANTHROPIC).intercept({ path: GEN_PATH, method: "POST" }).reply(200, {
+      ...anthropicReply('{"title":"Unfinished result"}'), stop_reason: "schema_enforcement_failed",
+    });
+    const error = await generate(env, "x", { responseSchema: { type: "object", properties: { title: { type: "string" } } } }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(RetryableError);
+    expect(String(error)).toContain("requested output format");
+    expect(String(error)).not.toContain("Unfinished result");
   });
 
   it("treats refusals as permanent and does not echo provider content", async () => {
