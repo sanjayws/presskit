@@ -5,6 +5,7 @@ import { logEvent } from "../log";
 import { readJsonBounded, recordOf } from "../providers/http";
 
 export const DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-6";
+export const DEFAULT_ANTHROPIC_EFFORT = "high";
 
 export interface GenerateOptions {
   webSearch?: boolean;
@@ -68,7 +69,7 @@ export async function generate(env: Env, prompt: string, opts: GenerateOptions =
   if (!env.ANTHROPIC_API_KEY) throw new Error("Anthropic generation is not configured. Add ANTHROPIC_API_KEY to the Worker secrets.");
   if (opts.webSearch && opts.responseSchema) throw new Error("Search citations and structured output require separate calls");
   const model = env.ANTHROPIC_MODEL || DEFAULT_ANTHROPIC_MODEL;
-  const effort = env.ANTHROPIC_EFFORT || "low";
+  const effort = env.ANTHROPIC_EFFORT || DEFAULT_ANTHROPIC_EFFORT;
   const output: Record<string, unknown> = { effort };
   if (opts.responseSchema) output.format = { type: "json_schema", schema: strictSchema(opts.responseSchema) };
   let content: unknown = prompt;

@@ -148,11 +148,11 @@ describe("article generation provider paths (H-01)", () => {
 describe("Claude Sonnet 5.6 Messages API", () => {
   afterEach(() => fetchMock.assertNoPendingInterceptors());
 
-  it("uses the Anthropic key with low thinking and excludes reasoning from output", async () => {
+  it("uses the Anthropic key with high effort and excludes reasoning from output", async () => {
     fetchMock.get(ANTHROPIC).intercept({ path: GEN_PATH, method: "POST",
       headers: { "x-api-key": "test-anthropic-key", "anthropic-version": "2023-06-01" }, body: (body) => {
         const value = JSON.parse(String(body));
-        return value.model === "claude-sonnet-5-6" && value.output_config.effort === "low" && value.thinking.type === "adaptive"
+        return value.model === "claude-sonnet-5-6" && value.output_config.effort === "high" && value.thinking.type === "adaptive"
           && value.max_tokens === 3000 && !("store" in value) && !("temperature" in value) && !("top_p" in value) && !("top_k" in value) && !("tool_choice" in value);
       } }).reply(200, { type: "message", role: "assistant", stop_reason: "end_turn", content: [
         { type: "thinking", thinking: "private reasoning", signature: "opaque" },
@@ -161,19 +161,20 @@ describe("Claude Sonnet 5.6 Messages API", () => {
     expect((await generate(env, "x", { maxOutputTokens: 3000 })).text).toBe("Final output");
   });
 
-  it("defaults to Sonnet 5.6 when the model setting is empty", async () => {
-    fetchMock.get(ANTHROPIC).intercept({ path: GEN_PATH, method: "POST", body: (body) =>
-      JSON.parse(String(body)).model === "claude-sonnet-5-6",
-    }).reply(200, anthropicReply("Final output"));
-    expect((await generate({ ...env, ANTHROPIC_MODEL: "" }, "x")).text).toBe("Final output");
-  });
-
-  it("preserves explicit model and effort overrides", async () => {
+  it("defaults to Sonnet 5.6 with high effort when the settings are empty", async () => {
     fetchMock.get(ANTHROPIC).intercept({ path: GEN_PATH, method: "POST", body: (body) => {
       const value = JSON.parse(String(body));
-      return value.model === "claude-opus-5-5" && value.output_config.effort === "medium";
+      return value.model === "claude-sonnet-5-6" && value.output_config.effort === "high";
+    } }).reply(200, anthropicReply("Final output"));
+    expect((await generate({ ...env, ANTHROPIC_MODEL: "", ANTHROPIC_EFFORT: "" }, "x")).text).toBe("Final output");
+  });
+
+  it.each(["low", "medium"])("preserves explicit model and effort overrides (%s)", async (effort) => {
+    fetchMock.get(ANTHROPIC).intercept({ path: GEN_PATH, method: "POST", body: (body) => {
+      const value = JSON.parse(String(body));
+      return value.model === "claude-opus-5-5" && value.output_config.effort === effort;
     } }).reply(200, anthropicReply("Configured output"));
-    expect((await generate({ ...env, ANTHROPIC_MODEL: "claude-opus-5-5", ANTHROPIC_EFFORT: "medium" }, "x")).text).toBe("Configured output");
+    expect((await generate({ ...env, ANTHROPIC_MODEL: "claude-opus-5-5", ANTHROPIC_EFFORT: effort }, "x")).text).toBe("Configured output");
   });
 
   it("closes nested schemas for strict structured output", async () => {

@@ -110,7 +110,7 @@ describe("image stage cost control and graceful failure", () => {
     const cached = await env.ASSETS.get(`articles/${item.articleId}/image-brief.json`);
     expect(cached).not.toBeNull();
     const previous = await cached!.json<Record<string, unknown>>();
-    expect(previous.planner).toEqual({ provider: "anthropic", model: "claude-sonnet-5-6", effort: "low" });
+    expect(previous.planner).toEqual({ provider: "anthropic", model: "claude-sonnet-5-6", effort: "high" });
     expect(JSON.stringify(previous)).toContain("sourceQuote");
     previous.version = "2026-10-15.2";
     await env.ASSETS.put(`articles/${item.articleId}/image-brief.json`, JSON.stringify(previous));
